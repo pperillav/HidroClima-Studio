@@ -29,14 +29,28 @@ def _resolve_paths() -> tuple[Path, Path, Path]:
     if getattr(sys, "frozen", False):
         bundle_dir = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
         exe_dir = Path(sys.executable).resolve().parent
-        local_app = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "HidroClimaStudio" / "data"
-        is_installed = (exe_dir / "unins000.exe").exists() or (exe_dir / ".installed").exists()
-        if not is_installed:
+        is_mac_bundle = sys.platform == "darwin" and exe_dir.parts[-2:] == ("Contents", "MacOS")
+        is_installed = (
+            (exe_dir / "unins000.exe").exists()
+            or (exe_dir / ".installed").exists()
+            or (is_mac_bundle and str(exe_dir).startswith("/Applications"))
+        )
+        if not is_installed and not is_mac_bundle:
             portable_data = exe_dir / "data"
             if _is_writable_dir(portable_data):
                 return exe_dir, bundle_dir, portable_data
-        local_app.mkdir(parents=True, exist_ok=True)
-        return exe_dir, bundle_dir, local_app
+        if sys.platform == "darwin":
+            app_data = Path.home() / "Library" / "Application Support" / "HidroClimaStudio" / "data"
+        elif sys.platform.startswith("linux"):
+            xdg = os.environ.get("XDG_DATA_HOME")
+            app_data = (Path(xdg) if xdg else Path.home() / ".local" / "share") / "hidroclima-studio" / "data"
+        else:
+            app_data = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "HidroClimaStudio" / "data"
+        if _is_writable_dir(app_data):
+            return exe_dir, bundle_dir, app_data
+        fb = Path.home() / ".hidroclima_studio" / "data"
+        fb.mkdir(parents=True, exist_ok=True)
+        return exe_dir, bundle_dir, fb
     root = Path(__file__).resolve().parent.parent
     return root, root, root / "data"
 

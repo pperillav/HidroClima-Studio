@@ -44,3 +44,9 @@ hidroclima-studio = "hidroclima.launcher:main"
 
 [tool.setuptools.packages.find]
 include = ["hidroclima*"]
+
+[tool.setuptools.package-data]
+hidroclima = [
+    "static/*",
+    "static/**/*",
+]

@@ -52,6 +52,30 @@ def _wait_server_ready(port: int, timeout_s: float = 15.0) -> None:
 
 def _open_browser_app(url: str) -> None:
     _wait_server_ready(int(url.rsplit(":", 1)[1]))
+    if sys.platform == "darwin":
+        for app_name in ("Google Chrome", "Microsoft Edge", "Safari"):
+            try:
+                args = ["open", "-a", app_name, "--args", f"--app={url}"] if app_name != "Safari" else ["open", url]
+                if subprocess.run(["open", "-Ra", app_name], capture_output=True).returncode == 0:
+                    subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return
+            except OSError:
+                pass
+        webbrowser.open(url)
+        return
+    if sys.platform.startswith("linux"):
+        for c in (shutil.which("google-chrome"), shutil.which("chromium"), shutil.which("chromium-browser"), shutil.which("microsoft-edge")):
+            if c:
+                try:
+                    subprocess.Popen([c, f"--app={url}", "--window-size=1440,920"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return
+                except OSError:
+                    pass
+        if shutil.which("xdg-open"):
+            subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        webbrowser.open(url)
+        return
     browser_bin = _find_chromium_app_binary()
     if browser_bin:
         try:

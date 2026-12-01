@@ -9,11 +9,11 @@
 
 [![Version](https://img.shields.io/badge/versión-1.0.0-0072B2.svg)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml)
-[![Platform](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078d6.svg)](installer/setup.iss)
+[![Platform](https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0078d6.svg)](pyproject.toml)
 [![Open Source](https://img.shields.io/badge/fuentes-Datos%20Abiertos-00897B.svg)](docs/manuals/01_Manual_Informacion_General.pdf)
 [![License: MIT](https://img.shields.io/badge/licencia-MIT-10b981.svg)](LICENSE)
 
-[Instalación en Windows](#instalación-en-windows) · [Capacidades](#capacidades-de-ingeniería-y-normativa) · [Galería Técnica (Bogotá D.C.)](#galería-técnica--caso-de-referencia-bogotá-dc) · [Manuales PDF](#documentación-oficial-pdf) · [Compilación](#ejecución-desde-código-fuente-y-compilación)
+[Instalación Multiplataforma](#instalación-multiplataforma) · [Capacidades](#capacidades-de-ingeniería-y-normativa) · [Galería Técnica (Bogotá D.C.)](#galería-técnica--caso-de-referencia-bogotá-dc) · [Manuales PDF](#documentación-oficial-pdf) · [Compilación](#ejecución-desde-código-fuente-y-compilación)
 
 </div>
 
@@ -23,18 +23,29 @@
 
 ---
 
-## Instalación en Windows
+## Instalación Multiplataforma
 
-### Opción A — Instalador Clásico de Windows (`Setup.exe` — Recomendado)
+### Opción A — Instalador Clásico de Windows (`Setup.exe`)
 
 1. Descarga **`HidroClimaStudio-Setup-1.0.0.exe`** desde la sección [Releases](https://github.com/pperillav/HidroClima-Studio/releases).
 2. Ejecuta el asistente: permite instalación por usuario (`%LOCALAPPDATA%\Programs\HidroClima Studio`) sin exigir privilegios administrativos o para todo el equipo, crea accesos directos en **Menú Inicio** y **Escritorio**, e incluye desinstalador estándar de Windows.
 3. Tus bases de datos de estaciones y proyectos se almacenan en `%LOCALAPPDATA%\HidroClimaStudio\data\hidroclima.db`, separadas de los binarios del programa para conservar tus series históricas en futuras actualizaciones.
 
-### Opción B — Paquete Portable (`.zip`)
+### Opción B — Paquete Portable Windows (`.zip`)
 
 1. Descarga y descomprime **`HidroClimaStudio-1.0.0-Windows-Portable.zip`**.
 2. Ejecuta **`HidroClimaStudio.exe`**. La base de datos se crea localmente en la subcarpeta `data/` junto al ejecutable.
+
+### Opción C — macOS / Linux / Paquete Python (`pip`)
+
+- **macOS**: descarga `HidroClimaStudio-1.0.0-macOS.zip` desde [Releases](https://github.com/pperillav/HidroClima-Studio/releases) (`~/Library/Application Support/HidroClimaStudio/data`).
+- **Linux**: descarga `HidroClimaStudio-1.0.0-Linux-x64.tar.gz` (`~/.local/share/hidroclima-studio/data`).
+- **Python (`pip install`)**:
+
+```bash
+pip install git+https://github.com/pperillav/HidroClima-Studio.git
+hidroclima-studio
+```
 
 ---
 
