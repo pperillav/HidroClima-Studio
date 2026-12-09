@@ -65,6 +65,8 @@ jobs:
 
   build-macos-and-linux:
     needs: test
+    permissions:
+      contents: write
     strategy:
       matrix:
         os: [macos-latest, ubuntu-latest]
@@ -78,6 +80,11 @@ jobs:
           python -m pip install --upgrade pip build pyinstaller
           pip install -e .
           python build_portable.py
+      - name: Create macOS DMG
+        if: runner.os == 'macOS'
+        run: |
+          VER=$(python -c "import hidroclima; print(hidroclima.__version__)")
+          hdiutil create -volname "HidroClima Studio" -srcfolder dist/HidroClimaStudio.app -ov -format UDZO "dist/HidroClimaStudio-${VER}-macOS.dmg" || true
       - name: Build Python Wheel
         if: runner.os == 'Linux'
         run: python -m build
@@ -86,5 +93,15 @@ jobs:
           name: HidroClimaStudio-${{ runner.os }}
           path: |
             dist/*-macOS.zip
+            dist/*-macOS.dmg
+            dist/*-Linux-*.tar.gz
+            dist/*.whl
+      - name: Attach macOS, Linux & Wheel to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*-macOS.zip
+            dist/*-macOS.dmg
             dist/*-Linux-*.tar.gz
             dist/*.whl
