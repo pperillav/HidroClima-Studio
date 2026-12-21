@@ -13,6 +13,7 @@ data/hidroclima.db
 data/hidroclima.db-*
 data/climapro.db
 data/climapro.db-*
+data/mpl_cache/
 
 # Python / venv / caches
 .venv/

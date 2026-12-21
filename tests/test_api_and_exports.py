@@ -239,3 +239,8 @@ def test_full_api_workflow_and_exports(tmp_path):
         m_resp = man_ep(mid)
         assert m_resp.path.exists()
         assert m_resp.path.read_bytes()[:4] == b"%PDF"
+
+    # 9. Autodiagnóstico de verificación numérica reproducible (Shell / PMA / IDF / SGC)
+    qa_payload = _find_route(app, "/api/benchmarks/verify", "GET")()
+    assert qa_payload["all_passed"] is True
+    assert len(qa_payload["benchmarks"]) >= 4

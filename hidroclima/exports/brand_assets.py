@@ -25,115 +25,56 @@ from PIL import Image
 
 
 def _draw_emblem(ax: plt.Axes, dark_bg: bool = False) -> None:
-    """Dibuja el emblema geométrico de HidroClima Studio (montaña + curva hídrica + núcleo solar)."""
+    """Dibuja el emblema arquitectónico de HidroClima Studio (barras IDF + curva exponencial)."""
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
     ax.set_aspect("equal")
     ax.axis("off")
 
-    primary = "#38BDF8" if dark_bg else "#0072B2"
-    navy = "#F8FAFC" if dark_bg else "#0B192C"
-    teal = "#2DD4BF" if dark_bg else "#00897B"
-    subtle = "#1E3A5F" if dark_bg else "#E2E8F0"
+    primary = "#38BDF8" if dark_bg else "#005F9E"
+    cyan = "#0EA5E9" if dark_bg else "#0284C7"
+    teal = "#2DD4BF" if dark_bg else "#0F766E"
+    ink = "#F8FAFC" if dark_bg else "#0F172A"
+    border_c = "#334155" if dark_bg else "#CBD5E1"
+    bg_c = "#0F172A" if dark_bg else "#F8FAFC"
 
-    # Marco octogonal / escudo limpio redondeado
-    shield = FancyBboxPatch(
-        (8, 8), 84, 84,
+    frame = FancyBboxPatch(
+        (6, 6), 88, 88,
         boxstyle="round,pad=0.0,rounding_size=16",
-        facecolor="#0F2138" if dark_bg else "#FFFFFF",
-        edgecolor=navy,
-        linewidth=4.4,
-        zorder=8,
-    )
-    # Fondo sólido recortable interior y borde nítido encima
-    shield_fill = FancyBboxPatch(
-        (8, 8), 84, 84,
-        boxstyle="round,pad=0.0,rounding_size=16",
-        facecolor="#0F2138" if dark_bg else "#FFFFFF",
-        edgecolor="none",
+        facecolor=bg_c,
+        edgecolor=border_c,
+        linewidth=3.2,
         zorder=1,
     )
-    shield_border = FancyBboxPatch(
-        (8, 8), 84, 84,
-        boxstyle="round,pad=0.0,rounding_size=16",
-        facecolor="none",
-        edgecolor=navy,
-        linewidth=4.4,
-        zorder=10,
-    )
-    ax.add_patch(shield_fill)
+    ax.add_patch(frame)
 
-    # Halo solar / térmico en cuadrante superior derecho
-    sun = Circle((67, 68), radius=9.8, facecolor=teal, edgecolor=navy, linewidth=2.1, alpha=0.95, zorder=2)
-    sun.set_clip_path(shield_fill)
-    ax.add_patch(sun)
-    for ang in np.linspace(20, 130, 5):
-        rad = np.deg2rad(ang)
-        ln, = ax.plot(
-            [67 + 12.2 * np.cos(rad), 67 + 16.0 * np.cos(rad)],
-            [68 + 12.2 * np.sin(rad), 68 + 16.0 * np.sin(rad)],
-            color=teal,
-            linewidth=2.2,
-            solid_capstyle="round",
-            zorder=2,
-        )
-        ln.set_clip_path(shield_fill)
+    # Eje datum base horizontal
+    ax.plot([17, 83], [24, 24], color="#94A3B8" if dark_bg else "#334155", linewidth=3.0, solid_capstyle="round", zorder=2)
 
-    # Cordillera / relieve geotécnico (dos cumbres superpuestas)
-    mtn_back = Polygon(
-        [(6, 26), (34, 65), (54, 41), (70, 57), (94, 26)],
-        closed=True,
-        facecolor=subtle,
-        edgecolor=navy,
-        linewidth=2.4,
-        joinstyle="round",
-        zorder=3,
-    )
-    mtn_back.set_clip_path(shield_fill)
-    ax.add_patch(mtn_back)
-
-    mtn_front = Polygon(
-        [(6, 26), (28, 53), (42, 39), (58, 60), (94, 26)],
-        closed=True,
-        facecolor="#1E293B" if dark_bg else "#0B192C",
-        edgecolor=navy,
-        linewidth=2.3,
-        joinstyle="round",
-        zorder=4,
-    )
-    mtn_front.set_clip_path(shield_fill)
-    ax.add_patch(mtn_front)
-
-    # Onda hidrológica / curva de escorrentía en primer plano
-    xs = np.linspace(8, 92, 100)
-    ys1 = 27.0 + 3.6 * np.sin((xs - 10) / 12.0)
-    ys2 = 18.5 + 3.0 * np.sin((xs - 16) / 12.0)
-    poly_wave = ax.fill_between(xs, 8, ys1 + 1.5, color=primary, alpha=0.95, zorder=5)
-    poly_wave.set_clip_path(shield_fill)
-    l1, = ax.plot(xs, ys1, color="#FFFFFF" if not dark_bg else "#0B192C", linewidth=2.4, zorder=6)
-    l2, = ax.plot(xs, ys2, color=teal if dark_bg else "#FFFFFF", linewidth=2.0, zorder=6)
-    l1.set_clip_path(shield_fill)
-    l2.set_clip_path(shield_fill)
-
-    # Gota hidro-climatológica matemáticamente tangente en cuadrante superior izquierdo
-    xc, yb, rad_d = 35.0, 62.0, 9.8
-    alpha = np.deg2rad(32.0)
-    arc_angles = np.linspace(np.pi - alpha, 2 * np.pi + alpha, 60)
-    pts_drop = [(xc, yb + rad_d / np.sin(alpha))] + [
-        (xc + rad_d * np.cos(a), yb + rad_d * np.sin(a)) for a in arc_angles
+    # Tres barras calibradas de intensidad IDF
+    bars = [
+        (22, 12, 44, primary),
+        (41, 12, 30, cyan),
+        (60, 12, 19, teal),
     ]
-    drop = Polygon(
-        pts_drop,
-        closed=True,
-        facecolor=primary,
-        edgecolor=navy,
-        linewidth=2.3,
-        joinstyle="round",
-        zorder=7,
-    )
-    drop.set_clip_path(shield_fill)
-    ax.add_patch(drop)
-    ax.add_patch(shield_border)
+    for bx, bw, bh, col in bars:
+        rect = FancyBboxPatch(
+            (bx, 24), bw, bh,
+            boxstyle="round,pad=0.0,rounding_size=2.0",
+            facecolor=col,
+            edgecolor="none",
+            zorder=3,
+        )
+        ax.add_patch(rect)
+
+    # Curva exponencial suave IDF
+    xs = np.linspace(20, 82, 80)
+    ys = 32.0 + 46.0 * np.exp(-0.045 * (xs - 19.0))
+    ax.plot(xs, ys, color=ink, linewidth=3.4, solid_capstyle="round", zorder=5)
+
+    # Nodos calibrados sobre curva
+    ax.add_patch(Circle((28, 63), radius=3.8, facecolor="#D97706", edgecolor="#FFFFFF", linewidth=1.6, zorder=6))
+    ax.add_patch(Circle((66, 38), radius=3.4, facecolor=teal, edgecolor="#FFFFFF", linewidth=1.6, zorder=6))
 
 
 def generate_brand_assets(static_dir: Path | None = None) -> dict[str, Path]:

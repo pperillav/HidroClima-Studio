@@ -1,7 +1,7 @@
 ; Script de instalador Windows (Inno Setup 6) para HidroClima Studio
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 
 #define AppName "HidroClima Studio"

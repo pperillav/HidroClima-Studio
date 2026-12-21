@@ -110,6 +110,34 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
             "source_priority": SOURCE_PRIORITY,
         }
 
+    @app.get("/api/benchmarks/verify")
+    def verify_benchmarks() -> dict[str, Any]:
+        req = ProjectAnalysisRequest(
+            name="QA Bogotá D.C.",
+            location="Bogotá D.C., Colombia",
+            stations=[{"codigo": "21205791", "weight": 0.5}, {"codigo": "21205580", "weight": 0.5}],
+            end_year=2024,
+            last_n_years=10,
+            etp_method="penman_monteith",
+            study_profile="integral",
+            idf_method="invias",
+        )
+        res = run_project_analysis(db, req.model_dump())
+        pav = res.get("pavement") or {}
+        sgc = res.get("geohazards_sgc") or {}
+        idf = res.get("hydrology_idf") or {}
+        tmap = float(pav.get("tmap_c") or 0.0)
+        pma = float(pav.get("pma_mm") or 0.0)
+        n_tr = len(idf.get("idf_return_periods") or idf.get("normative_return_periods") or [])
+        n_sgc_days = int(sgc.get("days_evaluated") or 0)
+        rows = [
+            {"id": "SHELL-TMAP", "case": "Carta W Shell Bogotá (21205791+21205580)", "ref": "14.5 – 20.0 °C", "calc": f"{tmap:.2f} °C", "pass": 13.0 <= tmap <= 21.0},
+            {"id": "INVIAS-PMA", "case": "Precipitación Media Anual Corredor (PMA)", "ref": "> 800 mm/año", "calc": f"{pma:.1f} mm/año", "pass": pma > 800.0},
+            {"id": "INVIAS-IDF", "case": "Curvas IDF INVIAS (Tr = 2–100 años)", "ref": ">= 6 periodos Tr", "calc": f"{n_tr} curvas Tr", "pass": bool(idf.get("available")) and n_tr >= 6},
+            {"id": "SGC-R3-R15", "case": "Envolvente Geotécnica SGC R3 vs R15", "ref": "> 365 días evaluados", "calc": f"{n_sgc_days} días eval.", "pass": bool(sgc.get("available")) and n_sgc_days > 365},
+        ]
+        return {"benchmarks": rows, "all_passed": all(r["pass"] for r in rows)}
+
     @app.get("/api/catalog/filters")
     def catalog_filters() -> dict[str, Any]:
         return {

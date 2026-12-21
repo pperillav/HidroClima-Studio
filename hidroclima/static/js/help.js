@@ -225,6 +225,36 @@ window.ClimaHelp = (() => {
       norm: "Estándar listo para anexar directamente a memorias de cálculo de consultoría y licitaciones.",
     },
     {
+      id: "hydro_sim3d",
+      cat: "Simulador Interactivo",
+      icon: "3D",
+      title: "Simulador 3D · Cuenca IDF, Escorrentía SCS y Umbral SGC",
+      subtitle: "Visualización isométrica interactiva de lluvia detonante (R3 vs R15), infiltración SCS-CN y saturación de ladera.",
+      badges: ["IDF INVIAS", "SCS-CN", "SGC R3–R15", "Simulador 3D"],
+      what: "Explora cómo la precipitación acumulada en 3 días (R3) combinada con la lluvia antecedente de 15 días (R15) eleva la humedad edáfica, incrementa la escorrentía SCS y cruza la envolvente detonante de movimientos en masa SGC.",
+      inputs: [
+        "Pulsa <b>+ Tormenta 24h</b> para simular un evento intenso sobre la cuenca de montaña.",
+        "Alterna la humedad antecedente <b>R15</b> (Seca / Normal / Saturada) y observa la respuesta del cauce y el nivel freático en ladera.",
+      ],
+      outputs: [
+        "Cálculo instantáneo de umbral crítico <code>R3_crit = max(5, 70 − 0.47·R15)</code> y estado de alerta geotécnica SGC.",
+        "Estimación en vivo de escorrentía directa <code>Q_scs</code> para <code>CN = 78</code>.",
+      ],
+      norm: "Guías Metodológicas SGC (umbrales de lluvia detonante) + SCS-CN (USDA / Manual de Drenaje INVIAS).",
+    },
+    {
+      id: "qa_verify",
+      cat: "Sistema y Soporte",
+      icon: "QA",
+      title: "Verificación Numérica Reproducible (Shell / IDF / SGC)",
+      subtitle: "Autodiagnóstico en vivo ejecutado por el motor Python sobre el caso patrón Bogotá D.C.",
+      badges: ["Carta W Shell", "INVIAS IDF", "SGC R3–R15", "Reproducible"],
+      what: "Valida en tiempo real los resultados del motor analítico de HidroClima Studio contra rangos de referencia publicados (Carta W de Shell para TMAP, PMA del corredor, familia IDF INVIAS y evaluación de días detonantes SGC).",
+      inputs: ["Se ejecuta automáticamente sobre el proyecto maestro Bogotá D.C. (estaciones 21205791 + 21205580)."],
+      outputs: ["Tabla auditada PASS/CHECK obtenida directamente desde <code>GET /api/benchmarks/verify</code>."],
+      norm: "Shell W-Chart / INVIAS / RAS Res. 0330 de 2017 / SGC.",
+    },
+    {
       id: "licenses_sources",
       cat: "Sistema y Soporte",
       icon: "MIT",
@@ -343,8 +373,91 @@ window.ClimaHelp = (() => {
       <div class="help-card help-norm">
         <strong>Base Normativa y Metodológica:</strong> ${t.norm}
       </div>
+      ${t.id === "hydro_sim3d" ? `
+      <div class="help-card" style="margin-top:10px;">
+        <h4>Banco Interactivo 3D · Cuenca y Umbral Geotécnico SGC</h4>
+        <div style="display:grid;grid-template-columns:245px 1fr;gap:14px;align-items:center;margin-top:8px;">
+          <svg id="hcHydro3dSvg" viewBox="0 0 245 195" width="245" height="195" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:6px;"></svg>
+          <div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <button type="button" class="btn btn-sm btn-primary" id="hcSimStorm">+ Tormenta R3 (+18 mm)</button>
+              <button type="button" class="btn btn-sm" id="hcSimR15">R15: 65 mm</button>
+              <button type="button" class="btn btn-sm" id="hcSimReset">Reiniciar</button>
+            </div>
+            <p class="mono" id="hcSimMetrics" style="font-size:12px;margin:0 0 6px;">R3 = 18 mm · R15 = 65 mm · Umbral SGC = 39.5 mm</p>
+            <p id="hcSimStatus" style="font-size:12px;font-weight:700;margin:0;color:#0f766e;">Estable (R3 bajo envolvente SGC)</p>
+          </div>
+        </div>
+      </div>` : ""}
+      ${t.id === "qa_verify" ? `
+      <div class="help-card" style="margin-top:10px;">
+        <h4>Resultados del Autodiagnóstico en Vivo (/api/benchmarks/verify)</h4>
+        <div id="hcQaBenchBox" style="font-size:12px;margin-top:6px;">Consultando motor analítico…</div>
+      </div>` : ""}
       ${actionBtns}
     `;
+
+    if (t.id === "hydro_sim3d") {
+      const NS = "http://www.w3.org/2000/svg";
+      const COS = 0.8660254, SIN = 0.5;
+      const elS = (tag, a = {}) => { const n = document.createElementNS(NS, tag); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, String(v))); return n; };
+      const pt = (c, x, y, z) => [c.ox + (x - y) * COS * c.s, c.oy + (x + y) * SIN * c.s - z * c.s];
+      const face = (p, c, q, fill) => p.appendChild(elS("polygon", { points: q.map((u) => pt(c, u[0], u[1], u[2]).map((v) => v.toFixed(1)).join(",")).join(" "), fill, stroke: "rgba(15,23,42,0.22)", "stroke-width": "0.7" }));
+      const r15Vals = [30, 65, 115];
+      let r15Idx = 1, r3 = 18;
+      const draw = () => {
+        const svg = document.getElementById("hcHydro3dSvg");
+        if (!svg) return;
+        svg.innerHTML = "";
+        const cam = { ox: 122, oy: 125, s: 17.5 };
+        const r15 = r15Vals[r15Idx];
+        const thr = Math.max(5, 70 - 0.47 * r15);
+        const trig = r3 >= thr;
+        const sat = Math.min(1, (r15 + r3) / 170);
+        // Bedrock base & mountain catchment wedge
+        face(svg, cam, [[-2.8, 2.2, -1.6], [2.8, 2.2, -1.6], [2.8, 2.2, -0.3], [-2.8, 2.2, 1.5]], "#78716c");
+        face(svg, cam, [[2.8, -2.2, -1.6], [2.8, 2.2, -1.6], [2.8, 2.2, -0.3], [2.8, -2.2, -0.3]], "#57534e");
+        // Green/saturated slope surface
+        face(svg, cam, [[-2.8, -2.2, 1.5], [0.4, -2.2, 0.2], [0.4, 2.2, 0.2], [-2.8, 2.2, 1.5]], trig ? "#9a3412" : "#4d7c0f");
+        face(svg, cam, [[0.4, -2.2, 0.2], [2.8, -2.2, -0.3], [2.8, 2.2, -0.3], [0.4, 2.2, 0.2]], "#65a30d");
+        // Rising water table / channel runoff
+        const wH = -0.3 + sat * 0.45;
+        face(svg, cam, [[0.9, -2.2, wH], [2.1, -2.2, wH], [2.1, 2.2, wH], [0.9, 2.2, wH]], "#0284c7");
+        // Rain streaks proportional to R3
+        const drops = Math.min(14, Math.max(3, Math.round(r3 / 6)));
+        for (let i = 0; i < drops; i++) {
+          const rx = -2.2 + (i % 5) * 1.05;
+          const ry = -1.4 + Math.floor(i / 5) * 1.1;
+          const p0 = pt(cam, rx, ry, 3.2);
+          const p1 = pt(cam, rx + 0.15, ry, 2.1);
+          svg.appendChild(elS("line", { x1: p0[0].toFixed(1), y1: p0[1].toFixed(1), x2: p1[0].toFixed(1), y2: p1[1].toFixed(1), stroke: "#0ea5e9", "stroke-width": "1.5", "stroke-linecap": "round" }));
+        }
+        const cn = 78, sVal = 25400 / cn - 254;
+        const qScs = r3 > 0.2 * sVal ? ((r3 - 0.2 * sVal) ** 2) / (r3 + 0.8 * sVal) : 0;
+        document.getElementById("hcSimR15").textContent = `R15: ${r15} mm`;
+        document.getElementById("hcSimMetrics").textContent = `R3 = ${r3} mm · R15 = ${r15} mm · Umbral SGC = ${thr.toFixed(1)} mm · Q_SCS = ${qScs.toFixed(1)} mm`;
+        const stEl = document.getElementById("hcSimStatus");
+        stEl.textContent = trig ? "ALERTA SGC: Lluvia detonante supera envolvente R3–R15" : "Estable (R3 por debajo del umbral detonante SGC)";
+        stEl.style.color = trig ? "#dc2626" : "#0f766e";
+      };
+      document.getElementById("hcSimStorm").onclick = () => { r3 = Math.min(120, r3 + 18); draw(); };
+      document.getElementById("hcSimR15").onclick = () => { r15Idx = (r15Idx + 1) % r15Vals.length; draw(); };
+      document.getElementById("hcSimReset").onclick = () => { r3 = 18; r15Idx = 1; draw(); };
+      draw();
+    }
+
+    if (t.id === "qa_verify") {
+      fetch("/api/benchmarks/verify")
+        .then((r) => r.json())
+        .then((d) => {
+          const box = document.getElementById("hcQaBenchBox");
+          if (!box || !d.benchmarks) return;
+          box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">Caso</th><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">Referencia</th><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">Calculado</th><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">Estado</th></tr></thead><tbody>${d.benchmarks
+            .map((b) => `<tr><td style="padding:6px;border-bottom:1px solid var(--border);">${b.case}</td><td style="padding:6px;border-bottom:1px solid var(--border);">${b.ref}</td><td style="padding:6px;border-bottom:1px solid var(--border);"><strong>${b.calc}</strong></td><td style="padding:6px;border-bottom:1px solid var(--border);color:${b.pass ? "#0f766e" : "#dc2626"};font-weight:700;">${b.pass ? "PASS" : "CHECK"}</td></tr>`)
+            .join("")}</tbody></table>`;
+        })
+        .catch(() => {});
+    }
 
     pane.querySelectorAll("[data-help-act]").forEach((btn) => {
       btn.onclick = () => {
